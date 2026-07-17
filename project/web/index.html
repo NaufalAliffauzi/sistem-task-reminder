@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Reminder</title>
+<style>
+  :root{
+    --bg-cream: #f7e3ba;
+    --bg-cream-2: #f2dba9;
+    --brown-dark: #6d5c44;
+    --brown-darker: #5c4d38;
+    --brown-mid: #8a7355;
+    --tan: #cdb488;
+    --tan-light: #ddc59a;
+    --gold: #b3925f;
+    --gold-dark: #9c7c4d;
+    --text-cream: #f6e8cc;
+    --text-dark: #4a3f2f;
+    --shadow: 0 10px 30px rgba(60,45,25,0.25);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #3d3220;
+    color: var(--text-dark);
+  }
+
+  body{
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    min-height:100vh;
+    padding: 0;
+  }
+
+  /* ---------- frame default (mobile) ---------- */
+  #frame{
+    width:100%;
+    max-width:420px;
+    min-height:100vh;
+    background: var(--bg-cream);
+    position:relative;
+    overflow:hidden;
+    box-shadow: var(--shadow);
+  }
+
+  /* ---------- decorative doodle backgrounds ---------- */
+  .doodle-bg{
+    position:absolute; inset:0;
+    background-color: var(--bg-cream);
+    opacity:1;
+    z-index:0;
+  }
+  .doodle-bg svg{ width:100%; height:100%; display:block; object-fit: cover; }
+
+  /* ---------- page management ---------- */
+  .page{
+    display:none;
+    position:relative;
+    min-height:100vh;
+    flex-direction:column;
+  }
+  .page.active{ display:flex; }
+
+  /* ---------- header ---------- */
+  .topbar{
+    background: var(--brown-dark);
+    color: var(--text-cream);
+    padding: 18px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    position:relative;
+    z-index:2;
+    letter-spacing: 0.5px;
+  }
+  .topbar h1{
+    font-size: 19px;
+    font-weight: normal;
+    margin:0;
+    text-align:center;
+    flex:1;
+    letter-spacing: 1.5px;
+  }
+  .icon-btn{
+    background: none;
+    border:none;
+    color: var(--text-cream);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:34px; height:34px;
+    padding:0;
+  }
+  .icon-btn svg{ width:22px; height:22px; }
+  .icon-placeholder{ width:34px; height:34px; }
+
+  /* ---------- generic content area ---------- */
+  .content{
+    position:relative;
+    z-index:1;
+    flex:1;
+    padding: 22px 18px 30px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  /* ---------- auth card ---------- */
+  .auth-wrap{
+    position:relative;
+    z-index:1;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+  }
+  .auth-hero{
+    flex: 0 0 auto;
+    min-height: 210px;
+    position: relative;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .auth-card{
+    background: var(--brown-dark);
+    color: var(--text-cream);
+    border-top-left-radius: 34px;
+    border-top-right-radius: 34px;
+    padding: 26px 24px 34px;
+    flex:1;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.18);
+  }
+  .auth-card h2{
+    text-align:center;
+    font-weight:normal;
+    font-size: 26px;
+    margin: 0 0 6px;
+    letter-spacing: 0.5px;
+  }
+  .underline{
+    width: 130px;
+    height:1px;
+    background: var(--text-cream);
+    opacity:0.6;
+    margin: 0 auto 22px;
+  }
+  label{
+    display:block;
+    font-size: 14px;
+    margin-bottom: 6px;
+    color: var(--text-cream);
+  }
+  .field{ margin-bottom: 16px; }
+  input[type=text], input[type=password], input[type=email]{
+    width:100%;
+    border:none;
+    border-radius: 22px;
+    padding: 13px 16px;
+    background: var(--tan);
+    color: var(--text-dark);
+    font-size: 15px;
+    font-family: inherit;
+    outline:none;
+  }
+  input::placeholder{ color: #6f5d42; opacity:0.7;}
+  input:focus{ box-shadow: 0 0 0 2px var(--gold-dark); }
+
+  .btn-main{
+    display:block;
+    width:100%;
+    margin-top: 10px;
+    padding: 13px 16px;
+    border:none;
+    border-radius: 22px;
+    background: var(--gold);
+    color: var(--text-dark);
+    font-size: 16px;
+    font-family: inherit;
+    cursor:pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+    transition: transform .08s ease;
+  }
+  .btn-main:active{ transform: translateY(2px); box-shadow:none; }
+
+  .link-row{
+    text-align:center;
+    margin-top: 16px;
+  }
+  .link-row a{
+    color: var(--text-cream);
+    font-size: 13.5px;
+    text-decoration: underline;
+    cursor:pointer;
+  }
+  .error-msg, .success-msg{
+    font-size:13.5px;
+    margin-top:-8px;
+    margin-bottom:8px;
+    min-height:16px;
+    text-align: center;
+    font-weight: bold;
+  }
+  .error-msg { color: #ffb0a0; }
+  .success-msg { color: #a2e8a2; }
+
+  /* ---------- home layout ---------- */
+  .home-scroll-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    height: calc(100vh - 65px);
+  }
+  .home-actions{
+    background: var(--brown-dark);
+    border-radius: 26px;
+    margin: 22px 16px;
+    padding: 26px 20px;
+    display:flex;
+    justify-content:center;
+    gap: 46px;
+    position:relative;
+    z-index:1;
+    box-shadow: var(--shadow);
+  }
+  .action-item{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    cursor:pointer;
+    background:none;
+    border:none;
+    color: var(--text-cream);
+    font-family: inherit;
+  }
+  .action-circle{
+    width:74px; height:74px;
+    border-radius: 20px;
+    background: var(--bg-cream-2);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transition: transform .12s ease;
+  }
+  .action-item:active .action-circle{ transform: scale(0.94); }
+  .action-circle svg{ width:32px; height:32px; color: var(--brown-darker); }
+  .action-label{ font-size: 14px; }
+
+  /* ---------- image slider (carousel) ---------- */
+  .slider-wrap {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+    margin-bottom: 20px;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(60,45,25,0.15);
+  }
+  .slider-track {
+    display: flex;
+    width: 300%; /* Karena ada 3 gambar */
+    animation: slideAnim 15s infinite;
+  }
+  .slide {
+    width: 33.333%;
+    position: relative;
+  }
+  .slide img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+  }
+  .slide-caption {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(61, 50, 32, 0.9));
+    color: var(--text-cream);
+    padding: 25px 16px 12px;
+    font-size: 14.5px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+  
+  @keyframes slideAnim {
+    0%, 25% { transform: translateX(0); }
+    33.33%, 58.33% { transform: translateX(-33.333%); }
+    66.66%, 91.66% { transform: translateX(-66.666%); }
+    100% { transform: translateX(0); }
+  }
+
+  /* ---------- news section ---------- */
+  .news-container {
+    position: relative;
+    z-index: 1;
+    padding: 0 16px 30px;
+  }
+  .news-heading {
+    font-size: 17px;
+    color: var(--brown-darker);
+    margin: 0 0 14px 0;
+    font-weight: normal;
+    border-bottom: 2px dashed var(--tan);
+    padding-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.5px;
+  }
+  .news-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .news-card {
+    background: var(--bg-cream-2);
+    border: 1px solid var(--tan);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(60,45,25,0.06);
+    transition: transform 0.2s ease;
+  }
+  .news-card:hover { transform: translateY(-2px); }
+  .news-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    color: var(--text-cream);
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+  }
+  .badge.beasiswa { background: var(--gold-dark); }
+  .badge.edukasi { background: var(--brown-mid); }
+  .news-date {
+    font-size: 12px;
+    color: var(--brown-darker);
+    opacity: 0.7;
+  }
+  .news-title {
+    font-size: 15.5px;
+    margin: 0;
+    color: var(--brown-darker);
+    font-weight: bold;
+    line-height: 1.4;
+  }
+  .news-desc {
+    font-size: 13.5px;
+    margin: 0;
+    color: var(--text-dark);
+    opacity: 0.85;
+    line-height: 1.4;
+  }
+  .news-link {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--brown-darker);
+    text-decoration: none;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+  }
+  .news-link:hover { color: var(--gold-dark); text-decoration: underline; }
+
+  /* ---------- tugas cards (daftar tugas) ---------- */
+  .task-card{
+    background: var(--brown-mid);
+    color: var(--text-cream);
+    border-radius: 22px;
+    padding: 18px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    position:relative;
+  }
+  .task-card h3{
+    text-align:center;
+    margin:0 0 4px;
+    font-weight: normal;
+    font-size: 18px;
+    letter-spacing:0.5px;
+  }
+  .task-row{
+    background: var(--tan-light);
+    color: var(--text-dark);
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    line-height:1.5;
+  }
+  .task-row.status{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    cursor:pointer;
+  }
+  .status-check{
+    width:20px;height:20px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .status-check svg{ width:18px; height:18px; }
+  .task-delete{
+    position:absolute;
+    top:10px; right:14px;
+    background:none;
+    border:none;
+    color: var(--text-cream);
+    opacity:0.7;
+    font-size: 18px;
+    cursor:pointer;
+    line-height:1;
+  }
+  .task-delete:hover{ opacity:1; }
+  .empty-state{
+    text-align:center;
+    color: var(--brown-darker);
+    padding: 40px 20px;
+    font-size:15px;
+    opacity:0.75;
+    grid-column: 1 / -1;
+  }
+
+  /* ---------- tambah tugas ---------- */
+  .form-card{
+    background: var(--brown-dark);
+    color: var(--text-cream);
+    border-radius: 24px;
+    padding: 20px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    position:relative;
+    z-index:1;
+    box-shadow: var(--shadow);
+  }
+  .form-card > label{ margin-bottom:-6px; font-size:15px; }
+
+  .calendar{
+    background: var(--bg-cream-2);
+    border-radius: 20px;
+    padding: 16px;
+    color: var(--text-dark);
+  }
+  .cal-header{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    margin-bottom: 12px;
+  }
+  .cal-nav{
+    background:none;border:none;cursor:pointer;
+    font-size:18px;
+    color: var(--brown-darker);
+    width:26px; height:26px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  select{
+    font-family: inherit;
+    border:none;
+    border-radius: 14px;
+    background: var(--tan-light);
+    padding: 6px 10px;
+    font-size: 14px;
+    color: var(--text-dark);
+  }
+  .cal-grid{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align:center;
+  }
+  .cal-grid .dow{
+    font-size:12.5px;
+    opacity:0.7;
+    padding: 4px 0 8px;
+  }
+  .cal-day{
+    padding: 8px 0;
+    border-radius: 10px;
+    font-size: 13.5px;
+    cursor:pointer;
+    background: var(--tan-light);
+  }
+  .cal-day.muted{ opacity:0.35; }
+  .cal-day.selected{
+    background: var(--brown-darker);
+    color: var(--text-cream);
+  }
+  .cal-day:hover:not(.muted){ background: var(--gold); }
+
+  .time-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .time-row select{ flex:1; text-align:center; padding:10px; font-size:15px; border-radius:18px; }
+  .time-sep{ font-size:18px; }
+
+  .bottom-space{ height: 8px; }
+  ::-webkit-scrollbar{ width:0; }
+
+  /* ========================================================
+     DESKTOP & TABLET MEDIA QUERIES (Full Screen) 
+  ======================================================== */
+  @media (min-width: 768px) {
+    body { padding: 0; margin: 0; }
+    
+    #frame {
+      max-width: 100%;
+      width: 100%;
+      min-height: 100vh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .auth-wrap { flex-direction: row; }
+    .auth-hero { flex: 1.2; min-height: 100%; }
+    .auth-hero svg { transform: scale(1.2); }
+    .auth-card {
+      flex: 1;
+      border-radius: 0;
+      padding: 60px 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: -8px 0 24px rgba(0,0,0,0.1);
+    }
+    
+    #loginForm, #registerForm {
+        max-width: 500px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    .home-scroll-wrap { height: calc(100vh - 75px); }
+    .home-actions {
+      max-width: 600px;
+      margin: 40px auto 30px;
+      padding: 40px;
+      gap: 80px;
+    }
+    .action-circle { width: 100px; height: 100px; }
+    .action-circle svg { width: 44px; height: 44px; }
+    .action-label { font-size: 16px; margin-top: 5px; }
+
+    .news-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 20px 50px;
+    }
+    .news-heading { font-size: 20px; margin-bottom: 20px; }
+    
+    /* Carousel desktop sizing */
+    .slide img { height: 260px; }
+
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    #taskListWrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px;
+      align-items: start;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .content { padding: 40px; }
+
+    #page-add .content { align-items: center; justify-content: center;}
+    .form-card {
+      width: 100%;
+      max-width: 600px;
+      padding: 40px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="frame">
+
+  <!-- ================= LOGIN ================= -->
+  <section class="page active" id="page-login">
+    <div class="topbar">
+      <span class="icon-placeholder"></span>
+      <h1>TASK REMINDER</h1>
+      <span class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h9a2 2 0 0 1 2 2v14l-6.5-3L4 20V4Z"/><path d="M15 6h5v14l-5-2"/></svg></span>
+    </div>
+    <div class="auth-wrap">
+      <div class="auth-hero doodle-bg">
+        <svg viewBox="0 0 400 210" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <rect width="100%" height="100%" fill="#f7e3ba"/>
+          <g fill="none" stroke="#c9a86a" stroke-width="1.4" opacity="0.55">
+            <circle cx="50" cy="40" r="14"/>
+            <circle cx="50" cy="40" r="22"/>
+            <line x1="120" y1="20" x2="150" y2="60"/>
+            <line x1="150" y1="20" x2="120" y2="60"/>
+            <path d="M200 30 q15 -20 30 0 t30 0"/>
+            <rect x="280" y="15" width="34" height="24" rx="3"/>
+            <line x1="280" y1="27" x2="314" y2="27"/>
+            <circle cx="350" cy="60" r="10"/>
+            <path d="M340 60 h20 M350 50 v20"/>
+            <path d="M20 110 q20 -30 40 0 t40 0 t40 0"/>
+            <rect x="150" y="95" width="30" height="20" rx="2"/>
+            <line x1="200" y1="80" x2="230" y2="130"/>
+            <line x1="230" y1="80" x2="200" y2="130"/>
+            <circle cx="280" cy="110" r="16"/>
+            <path d="M270 110 h20 M280 100 v20"/>
+            <path d="M330 90 l10 30 -10 30"/>
+            <circle cx="60" cy="170" r="12"/>
+            <rect x="110" y="160" width="26" height="18" rx="2"/>
+            <path d="M170 155 q10 -15 20 0 t20 0"/>
+            <line x1="250" y1="150" x2="270" y2="185"/>
+            <line x1="270" y1="150" x2="250" y2="185"/>
+            <circle cx="330" cy="170" r="10"/>
+          </g>
+        </svg>
+      </div>
+      <div class="auth-card">
+        <h2>Login</h2>
+        <div class="underline"></div>
+        <form id="loginForm">
+          <div class="field">
+            <label>Username :</label>
+            <input type="text" id="loginUsername" placeholder="" required>
+          </div>
+          <div class="field">
+            <label>Password :</label>
+            <input type="password" id="loginPassword" placeholder="" required>
+          </div>
+          <div id="loginMessage" class="error-msg"></div>
+          <button type="submit" class="btn-main">Login</button>
+          
+          <div class="link-row">
+            <a onclick="goTo('page-login')">Lupa username/password</a>
+          </div>
+          <div class="link-row">
+            <a onclick="goTo('page-register')">Belum punya akun? Registrasi</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REGISTRASI ================= -->
+  <section class="page" id="page-register">
+    <div class="topbar">
+      <span class="icon-placeholder"></span>
+      <h1>TASK REMINDER</h1>
+      <span class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h9a2 2 0 0 1 2 2v14l-6.5-3L4 20V4Z"/><path d="M15 6h5v14l-5-2"/></svg></span>
+    </div>
+    <div class="auth-wrap">
+      <div class="auth-hero doodle-bg">
+        <svg viewBox="0 0 400 210" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <rect width="100%" height="100%" fill="#f7e3ba"/>
+          <g fill="none" stroke="#c9a86a" stroke-width="1.4" opacity="0.55">
+            <circle cx="50" cy="40" r="14"/>
+            <line x1="120" y1="20" x2="150" y2="60"/>
+            <path d="M200 30 q15 -20 30 0 t30 0"/>
+            <rect x="280" y="15" width="34" height="24" rx="3"/>
+          </g>
+        </svg>
+      </div>
+      <div class="auth-card">
+        <h2 style="color:var(--text-cream);">Registrasi</h2>
+        <div class="underline" style="background:var(--text-cream);"></div>
+        <form id="registerForm">
+          <div class="field">
+            <label>Alamat email :</label>
+            <input type="email" id="regEmail" required>
+          </div>
+          <div class="field">
+            <label>Username :</label>
+            <input type="text" id="regUsername" required>
+          </div>
+          <div class="field">
+            <label>Password :</label>
+            <input type="password" id="regPassword" required>
+          </div>
+          <div class="field">
+            <label>Konfirmasi password :</label>
+            <input type="password" id="regPasswordConfirm" required>
+          </div>
+          <div id="registerMessage" class="error-msg"></div>
+          <button type="submit" class="btn-main">Daftar</button>
+
+          <div class="link-row">
+            <a onclick="goTo('page-login')">Sudah punya akun? Login</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOME ================= -->
+  <section class="page" id="page-home">
+    <div class="topbar">
+      <span class="icon-placeholder"></span>
+      <h1>TASK REMINDER</h1>
+      <button class="icon-btn" title="Logout" onclick="handleLogout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12l8-8v5h9v6h-9v5l-8-8Z"/></svg>
+      </button>
+    </div>
+    
+    <div class="home-scroll-wrap">
+      <div class="doodle-bg">
+        <svg viewBox="0 0 400 600" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <rect width="100%" height="100%" fill="#f7e3ba"/>
+          <g fill="none" stroke="#c9a86a" stroke-width="1.3" opacity="0.45">
+            <circle cx="230" cy="40" r="14"/>
+            <rect x="270" y="25" width="26" height="18"/>
+            <path d="M60 100 h30 M75 85 v30"/>
+            <rect x="220" y="90" width="20" height="20" rx="2"/>
+            <circle cx="200" cy="170" r="12"/>
+            <rect x="120" y="235" width="30" height="20" rx="2"/>
+            <circle cx="270" cy="250" r="15"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Navigasi Menu Utama -->
+      <div class="home-actions">
+        <button class="action-item" onclick="openAddTask()">
+          <span class="action-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span class="action-label">Tambah Tugas</span>
+        </button>
+        <button class="action-item" onclick="openTaskList()">
+          <span class="action-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+          <span class="action-label">Daftar Tugas</span>
+        </button>
+      </div>
+
+      <!-- SECTION INFO & BERITA BARU -->
+      <div class="news-container">
+        
+        <!-- Slider Gambar -->
+        <div class="slider-wrap">
+          <div class="slider-track">
+            <div class="slide">
+              <img src="https://cms.disway.id/uploads/c69d8b469236ebd7e90ac9d9a5827875.png" alt="Beasiswa">
+              <div class="slide-caption">Pendaftaran Beasiswa Unggulan 2026 Segera Ditutup!</div>
+            </div>
+            <div class="slide">
+              <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQdHlWy7ZXBL7IhPy0SOEhapZT4F2OjQN572YaAaFlwjw&s=10" alt="Edukasi">
+              <div class="slide-caption">Tips & Trik Mengatur Jadwal Belajar Efektif</div>
+            </div>
+            <div class="slide">
+              <img src="https://rm.id/files/community/pemanfaatan-kecerdasan-buatan-ai-untuk_de3226d458ce6d533a3b7864b76e85f8.jpg?w=750" alt="Teknologi">
+              <div class="slide-caption">Pemanfaatan AI untuk Meningkatkan Produktivitas Siswa</div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="news-heading">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20M4 19.5V3.5A2.5 2.5 0 0 1 6.5 1H20v21H6.5A2.5 2.5 0 0 1 4 19.5z"/></svg>
+          Info & Inspirasi Pendidikan
+        </h2>
+        
+        <div class="news-grid">
+          <div class="news-card">
+            <div class="news-meta">
+              <span class="badge beasiswa">Beasiswa</span>
+              <span class="news-date">16 Juli 2026</span>
+            </div>
+            <h3 class="news-title">Pendaftaran Beasiswa Unggulan 2026 Resmi Dibuka!</h3>
+            <p class="news-desc">Kementerian Pendidikan kembali membuka peluang emas beasiswa bagi mahasiswa berprestasi jenjang S1, S2, dan S3. Yuk cek persyaratannya!</p>
+            <a href="https://beasiswaunggulan.kemendikdasmen.go.id/" target="_blank" class="news-link">Cek Persyaratan di sini &rarr;</a>
+          </div>
+
+          <div class="news-card">
+            <div class="news-meta">
+              <span class="badge edukasi">Edukasi</span>
+              <span class="news-date">14 Juli 2026</span>
+            </div>
+            <h3 class="news-title">5 Tips Mengatur Waktu Belajar Menjelang Ujian</h3>
+            <p class="news-desc">Hindari sistem kebut semalam! Simak strategi mencicil materi menggunakan teknik Pomodoro agar fokusmu meningkat tajam.</p>
+            <a href="https://www.ruangguru.com/blog/tips-agar-waktu-belajar-lebih-efektif-selama-ujian" target="_blank" class="news-link">Baca selengkapnya &rarr;</a>
+          </div>
+
+          <div class="news-card">
+            <div class="news-meta">
+              <span class="badge beasiswa">Beasiswa</span>
+              <span class="news-date">10 Juli 2026</span>
+            </div>
+            <h3 class="news-title">Beasiswa Kuliah Penuh ke Jepang (MEXT 2027)</h3>
+            <p class="news-desc">Bagi kamu yang mengincar kuliah gratis di Negeri Sakura, persiapkan berkas rekomendasi dan sertifikat kecakapan bahasa mulai sekarang.</p>
+            <a href="https://www.id.emb-japan.go.jp/sch.html" target="_blank" class="news-link">Kunjungi Kedubes Jepang &rarr;</a>
+          </div>
+
+          <div class="news-card">
+            <div class="news-meta">
+              <span class="badge edukasi">Info Kampus</span>
+              <span class="news-date">08 Juli 2026</span>
+            </div>
+            <h3 class="news-title">Penerapan Teknologi AI dalam Sistem Belajar Modern</h3>
+            <p class="news-desc">Bagaimana integrasi kecerdasan buatan dapat membantu pelajar memahami pelajaran sains secara interaktif dan adaptif.</p>
+            <a href="https://rm.id/baca-berita/education/274126/pemanfaatan-ai-untuk-meningkatkan-kualitas-pembelajaran-di-sekolah" target="_blank" class="news-link">Baca selengkapnya &rarr;</a>
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </section>
+
+  <!-- ================= TAMBAH TUGAS ================= -->
+  <section class="page" id="page-add">
+    <div class="topbar">
+      <button class="icon-btn" onclick="goTo('page-home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1>Tambah Tugas</h1>
+      <span class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>
+    </div>
+    <div class="content doodle-bg">
+      <div class="form-card">
+        <label>Judul tugas :</label>
+        <input type="text" id="taskTitle" placeholder="">
+
+        <label>Tanggal deadline :</label>
+        <div class="calendar">
+          <div class="cal-header">
+            <button class="cal-nav" onclick="calShift(-1)">‹</button>
+            <select id="calMonth" onchange="calRebuild()"></select>
+            <select id="calYear" onchange="calRebuild()"></select>
+            <button class="cal-nav" onclick="calShift(1)">›</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <label>Jam :</label>
+        <div class="time-row">
+          <select id="taskHour"></select>
+          <span class="time-sep">:</span>
+          <select id="taskMinute"></select>
+        </div>
+
+        <div class="error-msg" id="addTaskError" style="color:#ffb0a0;"></div>
+        <button class="btn-main" onclick="submitTask()">Tambah</button>
+      </div>
+      <div class="bottom-space"></div>
+    </div>
+  </section>
+
+  <!-- ================= DAFTAR TUGAS ================= -->
+  <section class="page" id="page-list">
+    <div class="topbar">
+      <button class="icon-btn" onclick="goTo('page-home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1>Daftar Tugas</h1>
+      <span class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+    </div>
+    <div class="content doodle-bg" id="taskListWrap"></div>
+  </section>
+
+</div>
+
+<script>
+  /* ---------------- Database Sementara (In-Memory) ---------------- */
+  var registeredUsers = [];
+  var tasks = [];
+
+  /* ---------------- navigation ---------------- */
+  function goTo(pageId){
+    document.getElementById('loginMessage').textContent = '';
+    document.getElementById('registerMessage').textContent = '';
+    
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  function openAddTask(){
+    goTo('page-add');
+    initCalendar();
+    initTimeSelects();
+  }
+  function openTaskList(){
+    goTo('page-list');
+    renderTaskList();
+  }
+
+  function handleLogout(){
+    document.getElementById('loginUsername').value = '';
+    document.getElementById('loginPassword').value = '';
+    goTo('page-login');
+  }
+
+  /* ---------------- LOGIC REGISTRASI & LOGIN ---------------- */
+  document.getElementById('registerForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var email = document.getElementById('regEmail').value.trim();
+    var uname = document.getElementById('regUsername').value.trim();
+    var pass = document.getElementById('regPassword').value;
+    var confirm = document.getElementById('regPasswordConfirm').value;
+    var msgEl = document.getElementById('registerMessage');
+
+    if(!email || !uname || !pass || !confirm){
+      msgEl.className = 'error-msg';
+      msgEl.textContent = 'Semua field wajib diisi.';
+      return;
+    }
+    
+    if(pass !== confirm){
+      msgEl.className = 'error-msg';
+      msgEl.textContent = 'Konfirmasi password tidak cocok.';
+      return;
+    }
+
+    var userExists = registeredUsers.find(function(user) {
+      return user.username.toLowerCase() === uname.toLowerCase();
+    });
+
+    if(userExists) {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = 'Username sudah terdaftar! Gunakan yang lain.';
+      return;
+    }
+
+    registeredUsers.push({ email: email, username: uname, password: pass });
+    
+    msgEl.className = 'success-msg';
+    msgEl.textContent = 'Registrasi Berhasil! Mengalihkan...';
+
+    document.getElementById('regEmail').value = '';
+    document.getElementById('regUsername').value = '';
+    document.getElementById('regPassword').value = '';
+    document.getElementById('regPasswordConfirm').value = '';
+
+    setTimeout(function() {
+      goTo('page-login');
+    }, 1500);
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var u = document.getElementById('loginUsername').value.trim();
+    var p = document.getElementById('loginPassword').value.trim();
+    var msgEl = document.getElementById('loginMessage');
+
+    if(!u || !p){
+      msgEl.textContent = 'Username dan password wajib diisi.';
+      return;
+    }
+
+    var matchedUser = registeredUsers.find(function(user) {
+      return user.username === u && user.password === p;
+    });
+
+    if (matchedUser) {
+      msgEl.textContent = '';
+      goTo('page-home');
+    } else {
+      msgEl.textContent = 'Username atau Password salah! / Belum terdaftar.';
+    }
+  });
+
+  /* ---------------- calendar (tambah tugas) ---------------- */
+  var MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var MONTH_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var DAY_ID = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  var DOW_LABEL = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+  var calState = { month: new Date().getMonth(), year: new Date().getFullYear(), selectedDay: new Date().getDate() };
+
+  function initCalendar(){
+    var monthSel = document.getElementById('calMonth');
+    var yearSel = document.getElementById('calYear');
+    monthSel.innerHTML = '';
+    MONTH_SHORT.forEach(function(m, i){
+      var opt = document.createElement('option');
+      opt.value = i; opt.textContent = m;
+      monthSel.appendChild(opt);
+    });
+    yearSel.innerHTML = '';
+    var curYear = new Date().getFullYear();
+    for(var y = curYear - 1; y <= curYear + 5; y++){
+      var opt = document.createElement('option');
+      opt.value = y; opt.textContent = y;
+      yearSel.appendChild(opt);
+    }
+    monthSel.value = calState.month;
+    yearSel.value = calState.year;
+    calRebuild();
+  }
+
+  function calShift(delta){
+    calState.month += delta;
+    if(calState.month < 0){ calState.month = 11; calState.year--; }
+    if(calState.month > 11){ calState.month = 0; calState.year++; }
+    document.getElementById('calMonth').value = calState.month;
+    document.getElementById('calYear').value = calState.year;
+    calRebuild();
+  }
+
+  function calRebuild(){
+    calState.month = parseInt(document.getElementById('calMonth').value, 10);
+    calState.year = parseInt(document.getElementById('calYear').value, 10);
+
+    var grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+    DOW_LABEL.forEach(function(d){
+      var el = document.createElement('div');
+      el.className = 'dow';
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    var firstDow = new Date(calState.year, calState.month, 1).getDay();
+    var daysInMonth = new Date(calState.year, calState.month + 1, 0).getDate();
+    var daysInPrevMonth = new Date(calState.year, calState.month, 0).getDate();
+
+    for(var i = 0; i < firstDow; i++){
+      var d = document.createElement('div');
+      d.className = 'cal-day muted';
+      d.textContent = daysInPrevMonth - firstDow + 1 + i;
+      grid.appendChild(d);
+    }
+    for(var day = 1; day <= daysInMonth; day++){
+      (function(day){
+        var d = document.createElement('div');
+        d.className = 'cal-day';
+        if(day === calState.selectedDay) d.classList.add('selected');
+        d.textContent = day;
+        d.onclick = function(){
+          calState.selectedDay = day;
+          calRebuild();
+        };
+        grid.appendChild(d);
+      })(day);
+    }
+    var totalCells = firstDow + daysInMonth;
+    var trailing = (7 - (totalCells % 7)) % 7;
+    for(var t = 1; t <= trailing; t++){
+      var d2 = document.createElement('div');
+      d2.className = 'cal-day muted';
+      d2.textContent = t;
+      grid.appendChild(d2);
+    }
+    if(calState.selectedDay > daysInMonth) calState.selectedDay = daysInMonth;
+  }
+
+  function initTimeSelects(){
+    var hourSel = document.getElementById('taskHour');
+    var minSel = document.getElementById('taskMinute');
+    if(hourSel.options.length === 0){
+      for(var h = 0; h < 24; h++){
+        var opt = document.createElement('option');
+        opt.value = h; opt.textContent = String(h).padStart(2,'0');
+        hourSel.appendChild(opt);
+      }
+      hourSel.value = 23;
+    }
+    if(minSel.options.length === 0){
+      for(var m = 0; m < 60; m++){
+        var opt2 = document.createElement('option');
+        opt2.value = m; opt2.textContent = String(m).padStart(2,'0');
+        minSel.appendChild(opt2);
+      }
+      minSel.value = 59;
+    }
+  }
+
+  /* ---------------- tasks ---------------- */
+  function submitTask(){
+    var title = document.getElementById('taskTitle').value.trim();
+    var errEl = document.getElementById('addTaskError');
+    if(!title){
+      errEl.textContent = 'Judul tugas wajib diisi.';
+      return;
+    }
+    errEl.textContent = '';
+
+    var hour = parseInt(document.getElementById('taskHour').value, 10);
+    var minute = parseInt(document.getElementById('taskMinute').value, 10);
+    var dateObj = new Date(calState.year, calState.month, calState.selectedDay);
+    var hariName = DAY_ID[dateObj.getDay()];
+    var bulanName = MONTH_ID[calState.month];
+
+    tasks.push({
+      title: title,
+      hari: hariName,
+      tanggal: calState.selectedDay,
+      bulan: bulanName,
+      tahun: calState.year,
+      jam: String(hour).padStart(2,'0'),
+      menit: String(minute).padStart(2,'0'),
+      selesai: false
+    });
+
+    document.getElementById('taskTitle').value = '';
+    openTaskList();
+  }
+
+  function renderTaskList(){
+    var wrap = document.getElementById('taskListWrap');
+    wrap.innerHTML = '';
+    if(tasks.length === 0){
+      var empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'Belum ada tugas. Tekan "Tambah Tugas" untuk menambahkan.';
+      wrap.appendChild(empty);
+      return;
+    }
+    tasks.forEach(function(task, idx){
+      var card = document.createElement('div');
+      card.className = 'task-card';
+
+      var delBtn = document.createElement('button');
+      delBtn.className = 'task-delete';
+      delBtn.innerHTML = '&times;';
+      delBtn.onclick = function(){ tasks.splice(idx,1); renderTaskList(); };
+      card.appendChild(delBtn);
+
+      var h3 = document.createElement('h3');
+      h3.textContent = 'Tugas ' + (idx + 1);
+      card.appendChild(h3);
+
+      var judulRow = document.createElement('div');
+      judulRow.className = 'task-row';
+      judulRow.textContent = 'Judul : ' + task.title;
+      card.appendChild(judulRow);
+
+      var deadlineRow = document.createElement('div');
+      deadlineRow.className = 'task-row';
+      deadlineRow.innerHTML = 'Deadline :<br>Hari/Tanggal : ' + task.hari + '/' + task.tanggal + ' ' + task.bulan + ' ' + task.tahun + '<br>Jam &nbsp;' + task.jam + ' : ' + task.menit;
+      card.appendChild(deadlineRow);
+
+      var statusRow = document.createElement('div');
+      statusRow.className = 'task-row status';
+      statusRow.onclick = function(){ task.selesai = !task.selesai; renderTaskList(); };
+      var statusText = document.createElement('span');
+      statusText.textContent = 'Status : ' + (task.selesai ? 'Selesai' : 'Belum selesai !');
+      statusRow.appendChild(statusText);
+      if(task.selesai){
+        var check = document.createElement('span');
+        check.className = 'status-check';
+        check.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#2f6b3f" stroke-width="2.4"><path d="M5 12l5 5 9-11"/></svg>';
+        statusRow.appendChild(check);
+      }
+      card.appendChild(statusRow);
+
+      wrap.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>
